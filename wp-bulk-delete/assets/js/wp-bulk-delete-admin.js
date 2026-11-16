@@ -29,11 +29,14 @@
 	 * practising this, we should strive to set a better example in our own work.
 	 */
 	jQuery(document).ready(function(){
-		jQuery('.delete_all_datepicker').datepicker({
-			changeMonth: true,
-			changeYear: true,
-			dateFormat: 'yy-mm-dd'
-		});
+		if ( typeof jQuery.fn.datepicker === 'function' ) {
+			jQuery('.delete_all_datepicker').datepicker({
+				changeMonth: true,
+				changeYear: true,
+				dateFormat: 'yy-mm-dd',
+				yearRange: '2000:c+10'
+			});
+		}
 	});
 
 	// Delete posts form handle.
@@ -43,7 +46,7 @@
 			let proceed = validateSchedule("delete_posts_form");
 			if(!proceed) return;
 
-			if(jQuery('input[name="delete_time"]:checked').val() === "scheduled"){
+			if(jQuery('input[name="delete_time"]:checked').val() === "scheduled" || jQuery('input[name="delete_time"]:checked').val() === "background_now"){
 				jQuery("#delete_posts_form").attr('action', wpBulkDeleteData.siteUrl + '/wp-admin/admin-post.php');
 				jQuery("#delete_posts_form").submit();
 				return;
@@ -172,7 +175,7 @@
 			let uproceed = validateSchedule("delete_users_form");
 			if(!uproceed) return;
 
-			if(jQuery('input[name="delete_time"]:checked').val() === "scheduled"){
+			if(jQuery('input[name="delete_time"]:checked').val() === "scheduled" || jQuery('input[name="delete_time"]:checked').val() === "background_now"){
 				jQuery("#delete_users_form").attr('action', wpBulkDeleteData.siteUrl + '/wp-admin/admin-post.php');
 				jQuery("#delete_users_form").submit();
 				return;
@@ -209,7 +212,7 @@
 			let cproceed = validateSchedule("delete_comments_form");
 			if(!cproceed) return;
 
-			if(jQuery('input[name="delete_time"]:checked').val() === "scheduled"){
+			if(jQuery('input[name="delete_time"]:checked').val() === "scheduled" || jQuery('input[name="delete_time"]:checked').val() === "background_now"){
 				jQuery("#delete_comments_form").attr('action', wpBulkDeleteData.siteUrl + '/wp-admin/admin-post.php');
 				jQuery("#delete_comments_form").submit();
 				return;
@@ -314,12 +317,14 @@
 
 	// 
 	jQuery(document).ready(function(){
-		jQuery(".wpbd_global_multiple_select").chosen({ 
-			max_selected_options: 100, 
-			placeholder_text_multiple: "Select Multiple options...", 
-			width : '100%', 
-			clearAll: true 
-		});
+		if ( typeof jQuery.fn.chosen === 'function' ) {
+			jQuery(".wpbd_global_multiple_select").chosen({ 
+				max_selected_options: 100, 
+				placeholder_text_multiple: "Select Multiple options...", 
+				width : '100%', 
+				clearAll: true 
+			});
+		}
 	});	
 
 	// Render Dynamic post dropdown.
@@ -376,10 +381,15 @@
 	});
 
 	jQuery(document).ready(function(){
-		jQuery('.delete_all_datetimepicker').datetimepicker({
-			dateFormat: 'yy-mm-dd', 
-			timeFormat: 'HH:mm:ss'
-		});
+		if ( typeof jQuery.fn.datetimepicker === 'function' ) {
+			jQuery('.delete_all_datetimepicker').datetimepicker({
+				dateFormat: 'yy-mm-dd', 
+				timeFormat: 'HH:mm:ss',
+				changeMonth: true,
+				changeYear: true,
+				yearRange: '2000:c+10'
+			});
+		}
 	});
 
 	jQuery(document).ready(function(){
@@ -558,6 +568,12 @@
 	function validateSchedule(formId) {
 		let selected = jQuery('input[name="delete_time"]:checked').val();
 
+		if(selected === "background_now"){
+			jQuery("#" + formId).attr('action', wpBulkDeleteData.siteUrl + '/wp-admin/admin-post.php');
+			jQuery("#" + formId).submit();
+			return false;
+		}
+
 		if(selected === "scheduled"){
 			let datetime = jQuery("#delete_datetime").val().trim();
 			let schedulename = jQuery("input[name='schedule_name']").val().trim();
@@ -579,6 +595,45 @@
 
 		return true;
 	}
+
+	function toggleScheduleFields() {
+		var $target = jQuery(this);
+		var selected = '';
+
+		if ( $target && $target.is && $target.is('input[name="delete_time"]') ) {
+			selected = $target.val();
+		} else {
+			selected = jQuery('input[name="delete_time"]:checked').val();
+		}
+
+		var $wrap = jQuery('#wpbd_schedule_fields_wrap');
+		if ( $target && $target.length && $target.closest ) {
+			var $localWrap = $target.closest('.wpbd-delete-time-options, form, .wpbd-inner-main-section').find('#wpbd_schedule_fields_wrap');
+			if ( $localWrap.length ) {
+				$wrap = $localWrap;
+			}
+		}
+
+		if ( selected === 'scheduled' ) {
+			$wrap.stop(true, true).slideDown(200);
+		} else {
+			$wrap.stop(true, true).slideUp(200);
+		}
+	}
+
+	jQuery(document).ready(function() {
+		jQuery(document).on('change click', 'input[name="delete_time"]', toggleScheduleFields);
+		jQuery(document).on('click', 'label[for="delete_time_later"], label[for="delete_time_now"], label[for="delete_time_background"]', function() {
+			setTimeout(function() {
+				toggleScheduleFields();
+			}, 10);
+		});
+		if (jQuery('input[name="delete_time"]:checked').val() === 'scheduled') {
+			jQuery('#wpbd_schedule_fields_wrap').show();
+		} else {
+			jQuery('#wpbd_schedule_fields_wrap').hide();
+		}
+	});
 
 	function toggleInputs() {
 		var userMetaVal    = $('select[name="user_meta_compare"]').val();
